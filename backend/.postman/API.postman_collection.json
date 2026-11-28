@@ -1,0 +1,1894 @@
+{
+  "info": {
+    "_postman_id": "13de2499-df5c-49b0-803b-58238ae30cc0",
+    "name": "PharmaTrace API",
+    "description": "PharmaTrace Blockchain Supply Chain API.\n\nSelect the PharmaTrace Local environment. Login requests save tokens into that environment.\n\nAuthorization is set on the folder and inherited by its requests.\n- Platform Admin uses {{SUPER_ADMIN_ACCESS_TOKEN}}\n- Organization uses {{ORG_ACCESS_TOKEN}} for routes any member can call\n- Team and Invitations use {{ORG_ADMIN_ACCESS_TOKEN}}\n- Drugs uses {{ORG_ADMIN_ACCESS_TOKEN}} (manufacturer org)\n\nOrganization requests also send x-org-id: {{ORG_ID}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "59241114"
+  },
+  "item": [
+    {
+      "name": "Public",
+      "description": "No authentication.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/public/health",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "public", "health"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Batch/QR",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/public/verify/:identifier",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "public", "verify", ":identifier"],
+              "variable": [
+                {
+                  "key": "identifier",
+                  "value": "BATCH-001",
+                  "description": "Batch number or QR identifier"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "IoT",
+      "description": "IoT device endpoints. No authentication required.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Record IoT Reading",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sensor_id\": \"DHT22_001\",\n  \"batchNo\": \"BATCH-2024-001\",\n  \"temperature\": 25.5,\n  \"humidity\": 60.2,\n  \"location\": {\n    \"latitude\": 28.6139,\n    \"longitude\": 77.2090\n  }\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/iot/readings",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "iot", "readings"]
+            },
+            "description": "Record temperature, humidity, and location from IoT sensors. batchNo is the batch number (not UUID). Temperature and humidity accept strings with units (e.g. \"25.5°C\", \"60.2%\") which are normalized. Location is optional. On insert, readings are evaluated against the batch drug thresholds and stored with result (safe|unsafe), thresholdRef, and breachRef."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Readings by Batch Number",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/iot/readings/:batchNo?page=1&limit=50",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "iot", "readings", ":batchNo"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "50" },
+                { "key": "sort", "value": "desc", "disabled": true },
+                { "key": "sensorId", "value": "DHT22_001", "disabled": true },
+                { "key": "startDate", "value": "2026-11-21", "disabled": true },
+                { "key": "endDate", "value": "2026-11-21", "disabled": true }
+              ],
+              "variable": [
+                {
+                  "key": "batchNo",
+                  "value": "BATCH-2024-001",
+                  "description": "Batch number"
+                }
+              ]
+            },
+            "description": "Get IoT readings for a specific batch. No date filter returns latest first (paginated). Optional startDate and/or endDate narrow recordedAt. Response includes dateRange (nulls when unused)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Login is public and writes the matching token into the environment. Get Current User sets its own bearer token.",
+      "auth": {
+        "type": "noauth"
+      },
+      "item": [
+        {
+          "name": "Login (Super Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "if (response.success && response.data && response.data.accessToken) {",
+                  "    pm.environment.set('SUPER_ADMIN_ACCESS_TOKEN', response.data.accessToken);",
+                  "    console.log('SUPER_ADMIN_ACCESS_TOKEN saved');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@pharma-trace.local\",\n  \"password\": \"change-me\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/login",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Org Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "if (response.success && response.data && response.data.accessToken) {",
+                  "    pm.environment.set('ORG_ADMIN_ACCESS_TOKEN', response.data.accessToken);",
+                  "    pm.environment.set('ORG_ACCESS_TOKEN', response.data.accessToken);",
+                  "    console.log('ORG_ADMIN_ACCESS_TOKEN and ORG_ACCESS_TOKEN saved');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"org-admin@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/login",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Login (Org Staff)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "if (response.success && response.data && response.data.accessToken) {",
+                  "    pm.environment.set('ORG_STAFF_ACCESS_TOKEN', response.data.accessToken);",
+                  "    console.log('ORG_STAFF_ACCESS_TOKEN saved');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"staff@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/login",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{SUPER_ADMIN_ACCESS_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/me",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "me"]
+            },
+            "description": "Uses SUPER_ADMIN_ACCESS_TOKEN. Change the request auth if you want to inspect another role."
+          },
+          "response": []
+        },
+        {
+          "name": "Accept Invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{INVITATION_TOKEN}}\",\n  \"name\": \"New User\",\n  \"password\": \"SecurePass123!\"\n}"
+            },
+            "url": {
+              "raw": "{{BASE_URL}}/api/auth/invitations/accept",
+              "host": ["{{BASE_URL}}"],
+              "path": ["api", "auth", "invitations", "accept"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Platform Admin",
+      "description": "Requires super_admin. Every request in this folder inherits this bearer token.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{SUPER_ADMIN_ACCESS_TOKEN}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Organizations",
+          "description": "Organization management by super admin.",
+          "item": [
+            {
+              "name": "Create Organization",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "if (response.success && response.data && response.data.organization) {",
+                      "    pm.environment.set('ORGANIZATION_ID', response.data.organization.id);",
+                      "    console.log('ORGANIZATION_ID saved:', response.data.organization.id);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Pharma Labs Inc\",\n  \"type\": \"manufacturer\",\n  \"licenseNo\": \"LIC-MFG-001\",\n  \"walletAddress\": \"0x1234567890abcdef1234567890abcdef12345678\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/organizations",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "organizations"]
+                },
+                "description": "Type options: manufacturer, distributor, retailer."
+              },
+              "response": []
+            },
+            {
+              "name": "List Organizations",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/organizations?page=1&limit=20&sort=desc",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "organizations"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "sortOn",
+                      "value": "createdAt",
+                      "description": "createdAt or name"
+                    },
+                    {
+                      "key": "q",
+                      "value": "",
+                      "description": "Search",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "approved",
+                      "description": "pending, approved, or suspended",
+                      "disabled": true
+                    },
+                    {
+                      "key": "type",
+                      "value": "manufacturer",
+                      "description": "manufacturer, distributor, or retailer",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Organization by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/organizations/{{ORGANIZATION_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "admin",
+                    "organizations",
+                    "{{ORGANIZATION_ID}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List Organization Members",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/organizations/{{ORGANIZATION_ID}}/members?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "admin",
+                    "organizations",
+                    "{{ORGANIZATION_ID}}",
+                    "members"
+                  ],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Organization Status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"approved\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/organizations/{{ORGANIZATION_ID}}/status",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "admin",
+                    "organizations",
+                    "{{ORGANIZATION_ID}}",
+                    "status"
+                  ]
+                },
+                "description": "Status options: pending, approved, suspended."
+              },
+              "response": []
+            },
+            {
+              "name": "Assign Org Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "if (response.success && response.data && response.data.invitation) {",
+                      "    if (response.data.invitation.token) {",
+                      "        pm.environment.set('INVITATION_TOKEN', response.data.invitation.token);",
+                      "    }",
+                      "    if (response.data.invitation.id) {",
+                      "        pm.environment.set('INVITATION_ID', response.data.invitation.id);",
+                      "    }",
+                      "    console.log('Invitation saved');",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"org-admin@example.com\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/organizations/{{ORGANIZATION_ID}}/admins",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "admin",
+                    "organizations",
+                    "{{ORGANIZATION_ID}}",
+                    "admins"
+                  ]
+                },
+                "description": "Creates an invitation and returns the token once."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Dashboard",
+          "item": [
+            {
+              "name": "Get Dashboard",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/dashboard",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "dashboard"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Users",
+          "item": [
+            {
+              "name": "List Users",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/users?page=1&limit=20&sort=desc&sortOn=createdAt",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "users"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "sortOn",
+                      "value": "createdAt",
+                      "description": "createdAt, name, or email"
+                    },
+                    { "key": "q", "value": "", "disabled": true },
+                    {
+                      "key": "isActive",
+                      "value": "true",
+                      "description": "true or false",
+                      "disabled": true
+                    },
+                    {
+                      "key": "role",
+                      "value": "org_admin",
+                      "description": "super_admin, org_admin, or org_staff",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get User by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/users/{{USER_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "users", "{{USER_ID}}"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update User Active Status",
+              "request": {
+                "method": "PATCH",
+                "header": [{ "key": "Content-Type", "value": "application/json" }],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"isActive\": false\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/users/{{USER_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "users", "{{USER_ID}}"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Drugs",
+          "item": [
+            {
+              "name": "List All Drugs",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/drugs?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "drugs"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    { "key": "sort", "value": "desc", "disabled": true },
+                    { "key": "orgId", "value": "{{ORGANIZATION_ID}}", "disabled": true },
+                    { "key": "q", "value": "", "disabled": true }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Drug by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/drugs/{{DRUG_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "drugs", "{{DRUG_ID}}"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Batches",
+          "item": [
+            {
+              "name": "List All Batches",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/batches?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "batches"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    { "key": "orgId", "value": "{{ORGANIZATION_ID}}", "disabled": true },
+                    { "key": "status", "value": "approved", "disabled": true }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Batch by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/batches/{{BATCH_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "batches", "{{BATCH_ID}}"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Shipments",
+          "item": [
+            {
+              "name": "List All Shipments",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/shipments?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "shipments"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Shipment by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/shipments/{{SHIPMENT_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "shipments", "{{SHIPMENT_ID}}"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Alerts",
+          "item": [
+            {
+              "name": "List All Alerts",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/alerts?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "alerts"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "status",
+                      "value": "open",
+                      "description": "open, acknowledged, or resolved",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Alert",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"acknowledged\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/alerts/{{ALERT_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "alerts", "{{ALERT_ID}}"]
+                },
+                "description": "Status options: acknowledged, resolved."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Audit",
+          "item": [
+            {
+              "name": "List Audit Logs",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/audit?page=1&limit=20&sort=desc&sortOn=occurredAt",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "audit"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    { "key": "sortOn", "value": "occurredAt" },
+                    {
+                      "key": "event",
+                      "value": "organization.created",
+                      "disabled": true
+                    },
+                    {
+                      "key": "entityType",
+                      "value": "organization",
+                      "disabled": true
+                    },
+                    {
+                      "key": "startDate",
+                      "value": "2024-01-01",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "2024-12-31",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Ledger",
+          "item": [
+            {
+              "name": "List Ledger Records",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/ledger?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "ledger"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "IoT Readings",
+          "item": [
+            {
+              "name": "List All IoT Readings",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/iot-readings?page=1&limit=50",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "iot-readings"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "50" },
+                    { "key": "sort", "value": "desc", "disabled": true },
+                    {
+                      "key": "sensorId",
+                      "value": "DHT22_001",
+                      "disabled": true
+                    },
+                    {
+                      "key": "orgId",
+                      "value": "{{ORGANIZATION_ID}}",
+                      "disabled": true
+                    },
+                    {
+                      "key": "startDate",
+                      "value": "2026-11-21",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "2026-11-21",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List all IoT readings across all batches. No date filter returns latest first (paginated). Optional orgId scopes to batches owned/manufactured by that org. Optional startDate and/or endDate narrow recordedAt. Response includes dateRange (nulls when unused)."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Conditions",
+          "item": [
+            {
+              "name": "List All Conditions",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/conditions?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "conditions"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    { "key": "batchId", "value": "{{BATCH_ID}}", "disabled": true },
+                    { "key": "orgId", "value": "{{ORGANIZATION_ID}}", "disabled": true }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Storage",
+          "item": [
+            {
+              "name": "List All Storage Records",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/storage?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "storage"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    { "key": "batchId", "value": "{{BATCH_ID}}", "disabled": true },
+                    { "key": "orgId", "value": "{{ORGANIZATION_ID}}", "disabled": true }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Inventory",
+          "item": [
+            {
+              "name": "List Inventory",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/inventory",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "inventory"],
+                  "query": [
+                    { "key": "orgId", "value": "{{ORGANIZATION_ID}}", "disabled": true }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Scan",
+          "item": [
+            {
+              "name": "Resolve Identifier",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/admin/scan?identifier=DEMO-BATCH-LOW",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "admin", "scan"],
+                  "query": [
+                    { "key": "identifier", "value": "DEMO-BATCH-LOW" }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Organization",
+      "description": "Routes any organization member can call inherit {{ORG_ACCESS_TOKEN}}. Set that variable to the admin or staff token you are testing with. Also send x-org-id: {{ORG_ID}}.\n\nTeam, Invitations, and Drugs override this with their own folder token.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{ORG_ACCESS_TOKEN}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Team (Org Admin)",
+          "description": "Org admin only. Requests inherit {{ORG_ADMIN_ACCESS_TOKEN}}.",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{ORG_ADMIN_ACCESS_TOKEN}}",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "List Team Members",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/team?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "team"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Team Member",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role\": \"org_staff\",\n  \"isActive\": true\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/team/{{MEMBERSHIP_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "team", "{{MEMBERSHIP_ID}}"]
+                },
+                "description": "Role options: org_admin, org_staff."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Invitations (Org Admin)",
+          "description": "Org admin only. Requests inherit {{ORG_ADMIN_ACCESS_TOKEN}}.",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{ORG_ADMIN_ACCESS_TOKEN}}",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "List Invitations",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/invitations?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "invitations"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Create Invitation",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "if (response.success && response.data && response.data.invitation) {",
+                      "    pm.environment.set('INVITATION_ID', response.data.invitation.id);",
+                      "    if (response.data.invitation.token) {",
+                      "        pm.environment.set('INVITATION_TOKEN', response.data.invitation.token);",
+                      "    }",
+                      "    console.log('INVITATION_ID saved:', response.data.invitation.id);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"newstaff@example.com\",\n  \"role\": \"org_staff\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/invitations",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "invitations"]
+                },
+                "description": "Role options: org_admin, org_staff."
+              },
+              "response": []
+            },
+            {
+              "name": "Revoke Invitation",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/invitations/{{INVITATION_ID}}/revoke",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "org",
+                    "invitations",
+                    "{{INVITATION_ID}}",
+                    "revoke"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Drugs (Manufacturer)",
+          "description": "Manufacturer organization only. Requests inherit {{ORG_ADMIN_ACCESS_TOKEN}}. Writes also require an approved organization.",
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{ORG_ADMIN_ACCESS_TOKEN}}",
+                "type": "string"
+              }
+            ]
+          },
+          "item": [
+            {
+              "name": "Create Drug",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "if (response.success && response.data && response.data.drug) {",
+                      "    pm.environment.set('DRUG_ID', response.data.drug.id);",
+                      "    console.log('DRUG_ID saved:', response.data.drug.id);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"skuCode\": \"SKU-001\",\n  \"name\": \"Sample Tablet 500mg\",\n  \"tempMin\": 2,\n  \"tempMax\": 8,\n  \"humidityMin\": 30,\n  \"humidityMax\": 60\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/drugs",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "drugs"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List Drugs",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/drugs?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "drugs"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Drug by ID",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/drugs/{{DRUG_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "drugs", "{{DRUG_ID}}"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Drug",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Updated Tablet Name\",\n  \"tempMin\": 4,\n  \"tempMax\": 10\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/drugs/{{DRUG_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "drugs", "{{DRUG_ID}}"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Delete Drug",
+              "request": {
+                "method": "DELETE",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/drugs/{{DRUG_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "drugs", "{{DRUG_ID}}"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Batches",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}. Create is manufacturer only. Dispatch and transfer are manufacturer or distributor, and only while that org holds the batch.",
+          "item": [
+            {
+              "name": "Create Batch (Manufacturer)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "if (response.success && response.data && response.data.batch) {",
+                      "    pm.environment.set('BATCH_ID', response.data.batch.id);",
+                      "    console.log('BATCH_ID saved:', response.data.batch.id);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"batchNo\": \"BATCH-2024-001\",\n  \"skuId\": \"{{DRUG_ID}}\",\n  \"manufactureDate\": \"2024-01-15\",\n  \"expiryDate\": \"2026-01-15\",\n  \"quantity\": 1000\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/batches",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "batches"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "List Batches",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/batches?page=1&limit=20&sort=desc&sortOn=createdAt",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "batches"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "sortOn",
+                      "value": "createdAt",
+                      "description": "createdAt, expiryDate, or batchNo"
+                    },
+                    {
+                      "key": "status",
+                      "value": "approved",
+                      "description": "pending, approved, rejected, or completed",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Batch by ID",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/batches/{{BATCH_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "batches", "{{BATCH_ID}}"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Dispatch Batch",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "const response = pm.response.json();",
+                      "if (response.success && response.data && response.data.shipment) {",
+                      "    pm.environment.set('SHIPMENT_ID', response.data.shipment.id);",
+                      "    console.log('SHIPMENT_ID saved:', response.data.shipment.id);",
+                      "}"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"toOrgId\": \"{{TO_ORG_ID}}\",\n  \"vehicleDetails\": \"Truck ABC-1234, Temperature controlled\",\n  \"driverDetails\": \"John Doe, License: DL-12345\",\n  \"temperature\": 4,\n  \"humidity\": 45\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/batches/{{BATCH_ID}}/dispatch",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "batches", "{{BATCH_ID}}", "dispatch"]
+                },
+                "description": "Dispatches the full quantity. Manufacturer or distributor holding the batch."
+              },
+              "response": []
+            },
+            {
+              "name": "Transfer Custody",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"toOrgId\": \"{{TO_ORG_ID}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/batches/{{BATCH_ID}}/transfer",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "batches", "{{BATCH_ID}}", "transfer"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Shipments",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}. Receive and mismatch are for the intended distributor or retailer. Cancel is for the sender while the shipment is in transit.",
+          "item": [
+            {
+              "name": "List Shipments",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/shipments?page=1&limit=20&sort=desc&sortOn=createdAt",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "shipments"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "sortOn",
+                      "value": "createdAt",
+                      "description": "createdAt or dispatchedAt"
+                    },
+                    {
+                      "key": "status",
+                      "value": "in_transit",
+                      "description": "in_transit, delivered, or cancelled",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Get Shipment by ID",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/shipments/{{SHIPMENT_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "shipments", "{{SHIPMENT_ID}}"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Receive Shipment",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"receivedQuantity\": 25,\n  \"temperature\": 4,\n  \"humidity\": 40\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/shipments/{{SHIPMENT_ID}}/receive",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "org",
+                    "shipments",
+                    "{{SHIPMENT_ID}}",
+                    "receive"
+                  ]
+                },
+                "description": "receivedQuantity must match the shipped quantity."
+              },
+              "response": []
+            },
+            {
+              "name": "Report Mismatch",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"receivedQuantity\": 20,\n  \"type\": \"quantity_shortage\",\n  \"description\": \"Received 20 units instead of expected 25 units\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/shipments/{{SHIPMENT_ID}}/mismatch",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "org",
+                    "shipments",
+                    "{{SHIPMENT_ID}}",
+                    "mismatch"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Cancel Shipment",
+              "request": {
+                "method": "POST",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/shipments/{{SHIPMENT_ID}}/cancel",
+                  "host": ["{{BASE_URL}}"],
+                  "path": [
+                    "api",
+                    "org",
+                    "shipments",
+                    "{{SHIPMENT_ID}}",
+                    "cancel"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Conditions",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}. Custodian of the batch.",
+          "item": [
+            {
+              "name": "List Conditions",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/conditions?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "conditions"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "batchId",
+                      "value": "{{BATCH_ID}}",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Record Condition",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"batchId\": \"{{BATCH_ID}}\",\n  \"shipmentId\": \"{{SHIPMENT_ID}}\",\n  \"temperature\": 5,\n  \"humidity\": 45\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/conditions",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "conditions"]
+                },
+                "description": "shipmentId is optional."
+              },
+              "response": []
+            },
+            {
+              "name": "Report Condition Breach",
+              "request": {
+                "method": "POST",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"batchId\": \"{{BATCH_ID}}\",\n  \"temperature\": 15,\n  \"humidity\": 80,\n  \"note\": \"Temperature control failure during storage\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/conditions/breach",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "conditions", "breach"]
+                },
+                "description": "Marks the recorded condition as unsafe."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Storage",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}. Custodian of the batch.",
+          "item": [
+            {
+              "name": "List Storage Records",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/storage?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "storage"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    {
+                      "key": "batchId",
+                      "value": "{{BATCH_ID}}",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Storage",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"batchId\": \"{{BATCH_ID}}\",\n  \"location\": \"Warehouse A, Section 3, Rack 12\",\n  \"conditionSummary\": \"Temperature controlled cold storage at 2-8°C\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/storage",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "storage"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Inventory",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}.",
+          "item": [
+            {
+              "name": "Get Inventory",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/inventory",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "inventory"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Alerts",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}.",
+          "item": [
+            {
+              "name": "List Alerts",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/alerts?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "alerts"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Alert Status",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  { "key": "x-org-id", "value": "{{ORG_ID}}" },
+                  { "key": "Content-Type", "value": "application/json" }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"status\": \"acknowledged\"\n}"
+                },
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/alerts/{{ALERT_ID}}",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "alerts", "{{ALERT_ID}}"]
+                },
+                "description": "Status options: acknowledged, resolved."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Audit",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}.",
+          "item": [
+            {
+              "name": "List Audit Logs",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/audit?page=1&limit=20&sort=desc&sortOn=occurredAt",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "audit"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    },
+                    { "key": "sortOn", "value": "occurredAt" },
+                    {
+                      "key": "event",
+                      "value": "batch.created",
+                      "disabled": true
+                    },
+                    { "key": "entityType", "value": "batch", "disabled": true },
+                    {
+                      "key": "startDate",
+                      "value": "2024-01-01",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "2024-12-31",
+                      "disabled": true
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Scan",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}.",
+          "item": [
+            {
+              "name": "Scan Batch/QR",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/scan?identifier=BATCH-2024-001",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "scan"],
+                  "query": [
+                    {
+                      "key": "identifier",
+                      "value": "BATCH-2024-001",
+                      "description": "Batch number or QR identifier"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Dashboard",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}.",
+          "item": [
+            {
+              "name": "Get Dashboard",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/dashboard",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "dashboard"]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Ledger",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}.",
+          "item": [
+            {
+              "name": "Get Ledger Records",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/ledger?page=1&limit=20",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "ledger"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "20" },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "asc or desc"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "IoT Readings",
+          "description": "Inherits {{ORG_ACCESS_TOKEN}}. Shows readings for batches related to this organization.",
+          "item": [
+            {
+              "name": "List Org IoT Readings",
+              "request": {
+                "method": "GET",
+                "header": [{ "key": "x-org-id", "value": "{{ORG_ID}}" }],
+                "url": {
+                  "raw": "{{BASE_URL}}/api/org/iot-readings?page=1&limit=50",
+                  "host": ["{{BASE_URL}}"],
+                  "path": ["api", "org", "iot-readings"],
+                  "query": [
+                    { "key": "page", "value": "1" },
+                    { "key": "limit", "value": "50" },
+                    { "key": "sort", "value": "desc", "disabled": true },
+                    {
+                      "key": "sensorId",
+                      "value": "DHT22_001",
+                      "disabled": true
+                    },
+                    {
+                      "key": "startDate",
+                      "value": "2026-11-21",
+                      "disabled": true
+                    },
+                    {
+                      "key": "endDate",
+                      "value": "2026-11-21",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "List IoT readings for batches manufactured, owned, or in shipments for this organization. No date filter returns latest first (paginated). Optional startDate and/or endDate narrow recordedAt. Response includes dateRange (nulls when unused)."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
